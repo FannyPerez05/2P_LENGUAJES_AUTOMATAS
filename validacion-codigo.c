@@ -1,418 +1,344 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 
-#define MAX_LINEA 1024
-#define MAX_LINEAS 1000
 #define MAX_ERRORES 500
 
-// Estructura para almacenar las lineas
-typedef struct {
-    char contenido[MAX_LINEA];
-    int numero;
-} Linea;
-
-// Estructura para almacenar los errores
+/* Estructura para guardar los errores encontrados */
 typedef struct {
     int linea;
-    char tipo[30];
-    char mensaje[200];
+    int columna;
+    char descripcion[200];
 } Error;
 
-// Variables globales
+/* Estructura para guardar un delimitador abierto */
+typedef struct {
+    char simbolo;
+    int linea;
+    int columna;
+} Delimitador;
+
+/* Variables globales */
 Error errores[MAX_ERRORES];
 int totalErrores = 0;
 
-// Palabras reservadas de C
-const char *reservadas[] = {
-    "auto", "break", "case", "char", "const",
-    "continue", "default", "do", "double", "else",
-    "enum", "extern", "float", "for", "goto",
-    "if", "int", "long", "register", "return",
-    "short", "signed", "sizeof", "static", "struct",
-    "switch", "typedef", "union", "unsigned", "void",
-    "volatile", "while", "_Bool"
-};
+/* Agrega un error al reporte */
+void agregarError(int linea, int columna, const char *descripcion) {
+    if (totalErrores < MAX_ERRORES) {
+        errores[totalErrores].linea = linea;
+        errores[totalErrores].columna = columna;
 
-// Funciones conocidas de biblioteca
-const char *funciones[] = {
-    "printf", "scanf", "getchar", "putchar",
-    "puts", "gets", "fopen", "fclose", "fgets",
-    "malloc", "calloc", "realloc", "free",
-    "strlen", "strcpy", "strcmp", "strcat"
-};
+        snprintf(errores[totalErrores].descripcion,
+                 sizeof(errores[totalErrores].descripcion),
+                 "%s", descripcion);
 
-// Funcion para abrir el archivo
-FILE *abrirArchivo(const char *nombre) {
-
-    FILE *archivo = fopen(nombre, "r");
-
-    if (archivo == NULL) {
-        printf("Error: No se pudo abrir %s\n", nombre);
-        return NULL;
+        totalErrores++;
     }
-
-    return archivo;
 }
 
-// Funcion para leer el archivo
-int leerArchivo(FILE *archivo, Linea lineas[]) {
-
-    int contador = 0;
-
-    while (contador < MAX_LINEAS &&
-           fgets(lineas[contador].contenido,
-                 MAX_LINEA, archivo) != NULL) {
-
-        lineas[contador].numero = contador + 1;
-        contador++;
+/* Avanza la posición de lectura */
+void avanzarPosicion(char caracter, int *linea, int *columna) {
+    if (caracter == '\n') {
+        (*linea)++;
+        *columna = 1;
+    } else {
+        (*columna)++;
     }
-
-    return contador;
 }
 
-// Funcion para comprobar si una palabra es reservada
-int esPalabraReservada(const char *palabra) {
-
-    int total = sizeof(reservadas) / sizeof(reservadas[0]);
-
-    for (int i = 0; i < total; i++) {
-        if (strcmp(palabra, reservadas[i]) == 0) {
-            return 1;
-        }
+/* Indica qué símbolo debe cerrar cada delimitador */
+char obtenerCierre(char apertura) {
+    switch (apertura) {
+        case '(':
+            return ')';
+        case '{':
+            return '}';
+        case '[':
+            return ']';
+        default:
+            return '\0';
     }
-
-    return 0;
 }
 
-// Funcion para comprobar si es una funcion conocida
-int esFuncionValida(const char *palabra) {
+/* Analiza el contenido del archivo */
+void analizarCodigo(const char *codigo) {
+    Delimitador pila[1000];
+    int cima = -1;
 
-    int total = sizeof(funciones) / sizeof(funciones[0]);
-
-    for (int i = 0; i < total; i++) {
-        if (strcmp(palabra, funciones[i]) == 0) {
-            return 1;
-        }
-    }
-
-    return 0;
-}
-
-// Funcion para calcular la diferencia entre palabras
-int distanciaPalabras(const char *a, const char *b) {
-
-    int largoA = strlen(a);
-    int largoB = strlen(b);
-    int matriz[100][100];
-
-    if (largoA >= 100 || largoB >= 100) {
-        return 100;
-    }
-
-    for (int i = 0; i <= largoA; i++)
-        matriz[i][0] = i;
-
-    for (int j = 0; j <= largoB; j++)
-        matriz[0][j] = j;
-
-    for (int i = 1; i <= largoA; i++) {
-        for (int j = 1; j <= largoB; j++) {
-
-            int costo = (a[i - 1] == b[j - 1]) ? 0 : 1;
-
-            int borrar = matriz[i - 1][j] + 1;
-            int insertar = matriz[i][j - 1] + 1;
-            int sustituir = matriz[i - 1][j - 1] + costo;
-
-            int menor = borrar;
-
-            if (insertar < menor)
-                menor = insertar;
-
-            if (sustituir < menor)
-                menor = sustituir;
-
-            matriz[i][j] = menor;
-        }
-    }
-
-    return matriz[largoA][largoB];
-}
-
-// Funcion para buscar una palabra similar
-const char *buscarPalabraSimilar(const char *palabra) {
-
-    static char sugerencia[50];
-    int menorDistancia = 3;
-    int distancia;
-    int totalReservadas = sizeof(reservadas) / sizeof(reservadas[0]);
-    int totalFunciones = sizeof(funciones) / sizeof(funciones[0]);
-
-    sugerencia[0] = '\0';
-
-    for (int i = 0; i < totalReservadas + totalFunciones; i++) {
-
-        const char *actual;
-
-        if (i < totalReservadas)
-            actual = reservadas[i];
-        else
-            actual = funciones[i - totalReservadas];
-
-        distancia = distanciaPalabras(palabra, actual);
-
-        if (distancia < menorDistancia) {
-            menorDistancia = distancia;
-            strcpy(sugerencia, actual);
-        }
-    }
-
-    return sugerencia;
-}
-
-// Funcion para registrar errores
-void agregarError(int linea, const char *tipo, const char *mensaje) {
-
-    if (totalErrores >= MAX_ERRORES)
-        return;
-
-    errores[totalErrores].linea = linea;
-
-    strcpy(errores[totalErrores].tipo, tipo);
-    strcpy(errores[totalErrores].mensaje, mensaje);
-
-    totalErrores++;
-}
-
-// Funcion para analizar palabras de una linea
-void analizarLexico(Linea linea) {
-
-    char palabra[100];
+    int linea = 1;
+    int columna = 1;
     int i = 0;
-    int j;
 
-    while (linea.contenido[i] != '\0') {
+    while (codigo[i] != '\0') {
+        char actual = codigo[i];
+        char siguiente = codigo[i + 1];
 
-        if (isalpha((unsigned char)linea.contenido[i]) ||
-            linea.contenido[i] == '_') {
+        /* Ignorar espacios, tabulaciones y saltos de línea */
+        if (actual == ' ' || actual == '\t' ||
+            actual == '\r' || actual == '\n') {
+            avanzarPosicion(actual, &linea, &columna);
+            i++;
+            continue;
+        }
 
-            j = 0;
+        /* Ignorar comentarios de una línea: // */
+        if (actual == '/' && siguiente == '/') {
+            while (codigo[i] != '\0' && codigo[i] != '\n') {
+                avanzarPosicion(codigo[i], &linea, &columna);
+                i++;
+            }
+            continue;
+        }
 
-            while (isalnum((unsigned char)linea.contenido[i]) ||
-                   linea.contenido[i] == '_') {
+        /* Ignorar comentarios de bloque: /* ... */
+        if (actual == '/' && siguiente == '*') {
+            int lineaInicio = linea;
+            int columnaInicio = columna;
+            int cerrado = 0;
 
-                if (j < 99)
-                    palabra[j++] = linea.contenido[i];
+            avanzarPosicion(codigo[i], &linea, &columna);
+            i++;
+            avanzarPosicion(codigo[i], &linea, &columna);
+            i++;
 
+            while (codigo[i] != '\0') {
+                if (codigo[i] == '*' && codigo[i + 1] == '/') {
+                    avanzarPosicion(codigo[i], &linea, &columna);
+                    i++;
+                    avanzarPosicion(codigo[i], &linea, &columna);
+                    i++;
+                    cerrado = 1;
+                    break;
+                }
+
+                avanzarPosicion(codigo[i], &linea, &columna);
                 i++;
             }
 
-            palabra[j] = '\0';
-
-            // Si es una palabra reservada, es correcta
-            if (esPalabraReservada(palabra))
-                continue;
-
-            // Si es una funcion conocida, es correcta
-            if (esFuncionValida(palabra))
-                continue;
-
-            // Si es main, tambien es valida
-            if (strcmp(palabra, "main") == 0)
-                continue;
-
-            // Buscar una posible palabra similar
-            const char *similar = buscarPalabraSimilar(palabra);
-
-            if (similar[0] != '\0') {
-
-                char mensaje[200];
-
-                snprintf(mensaje, sizeof(mensaje),
-                         "Palabra desconocida '%s'. Posible correccion: '%s'",
-                         palabra, similar);
-
-                agregarError(linea.numero, "LEXICO", mensaje);
+            if (!cerrado) {
+                agregarError(lineaInicio, columnaInicio,
+                             "Comentario de bloque sin cerrar. Se esperaba */.");
             }
+
+            continue;
         }
-        else {
+
+        /* Analizar cadenas de texto */
+        if (actual == '"') {
+            int lineaInicio = linea;
+            int columnaInicio = columna;
+            int cerrado = 0;
+
+            avanzarPosicion(actual, &linea, &columna);
             i++;
-        }
-    }
-}
 
-// Funcion para comprobar delimitadores
-void verificarDelimitadores(Linea lineas[], int totalLineas) {
+            while (codigo[i] != '\0') {
+                if (codigo[i] == '\\') {
+                    /* Ignorar el carácter escapado */
+                    avanzarPosicion(codigo[i], &linea, &columna);
+                    i++;
 
-    char pila[MAX_LINEAS * 10];
-    int lineasPila[MAX_LINEAS * 10];
-    int tope = -1;
-
-    for (int i = 0; i < totalLineas; i++) {
-
-        char *texto = lineas[i].contenido;
-
-        for (int j = 0; texto[j] != '\0'; j++) {
-
-            char c = texto[j];
-
-            if (c == '(' || c == '{' || c == '[') {
-
-                if (tope < MAX_LINEAS * 10 - 1) {
-                    tope++;
-                    pila[tope] = c;
-                    lineasPila[tope] = lineas[i].numero;
-                }
-            }
-
-            else if (c == ')' || c == '}' || c == ']') {
-
-                if (tope == -1) {
-
-                    agregarError(lineas[i].numero,
-                                 "SINTACTICO",
-                                 "Delimitador de cierre sin apertura.");
-
-                } else {
-
-                    char apertura = pila[tope];
-
-                    if ((c == ')' && apertura == '(') ||
-                        (c == '}' && apertura == '{') ||
-                        (c == ']' && apertura == '[')) {
-
-                        tope--;
-
-                    } else {
-
-                        agregarError(lineas[i].numero,
-                                     "SINTACTICO",
-                                     "Los delimitadores no coinciden.");
+                    if (codigo[i] != '\0') {
+                        avanzarPosicion(codigo[i], &linea, &columna);
+                        i++;
                     }
+                    continue;
                 }
+
+                if (codigo[i] == '"') {
+                    avanzarPosicion(codigo[i], &linea, &columna);
+                    i++;
+                    cerrado = 1;
+                    break;
+                }
+
+                if (codigo[i] == '\n') {
+                    break;
+                }
+
+                avanzarPosicion(codigo[i], &linea, &columna);
+                i++;
+            }
+
+            if (!cerrado) {
+                agregarError(lineaInicio, columnaInicio,
+                             "Cadena de texto sin cerrar. Se esperaba comilla doble.");
+            }
+
+            continue;
+        }
+
+        /* Analizar caracteres: 'a', '\n', etc. */
+        if (actual == '\'') {
+            int lineaInicio = linea;
+            int columnaInicio = columna;
+            int cerrado = 0;
+
+            avanzarPosicion(actual, &linea, &columna);
+            i++;
+
+            while (codigo[i] != '\0') {
+                if (codigo[i] == '\\') {
+                    avanzarPosicion(codigo[i], &linea, &columna);
+                    i++;
+
+                    if (codigo[i] != '\0') {
+                        avanzarPosicion(codigo[i], &linea, &columna);
+                        i++;
+                    }
+                    continue;
+                }
+
+                if (codigo[i] == '\'') {
+                    avanzarPosicion(codigo[i], &linea, &columna);
+                    i++;
+                    cerrado = 1;
+                    break;
+                }
+
+                if (codigo[i] == '\n') {
+                    break;
+                }
+
+                avanzarPosicion(codigo[i], &linea, &columna);
+                i++;
+            }
+
+            if (!cerrado) {
+                agregarError(lineaInicio, columnaInicio,
+                             "Caracter sin cerrar. Se esperaba comilla simple.");
+            }
+
+            continue;
+        }
+
+        /* Guardar delimitadores de apertura */
+        if (actual == '(' || actual == '{' || actual == '[') {
+            if (cima < 999) {
+                cima++;
+                pila[cima].simbolo = actual;
+                pila[cima].linea = linea;
+                pila[cima].columna = columna;
+            } else {
+                agregarError(linea, columna,
+                             "Se excedio la capacidad de delimitadores.");
             }
         }
+
+        /* Revisar delimitadores de cierre */
+        else if (actual == ')' || actual == '}' || actual == ']') {
+            if (cima == -1) {
+                agregarError(linea, columna,
+                             "Se encontro un cierre sin apertura correspondiente.");
+            } else if (obtenerCierre(pila[cima].simbolo) != actual) {
+                agregarError(linea, columna,
+                             "Delimitadores cerrados en un orden incorrecto.");
+            } else {
+                cima--;
+            }
+        }
+
+        avanzarPosicion(actual, &linea, &columna);
+        i++;
     }
 
-    while (tope >= 0) {
-
+    /* Reportar delimitadores que quedaron abiertos */
+    while (cima >= 0) {
         char mensaje[200];
 
         snprintf(mensaje, sizeof(mensaje),
-                 "Falta cerrar el delimitador '%c'.",
-                 pila[tope]);
+                 "El delimitador '%c' no tiene su cierre correspondiente '%c'.",
+                 pila[cima].simbolo,
+                 obtenerCierre(pila[cima].simbolo));
 
-        agregarError(lineasPila[tope], "SINTACTICO", mensaje);
+        agregarError(pila[cima].linea,
+                     pila[cima].columna,
+                     mensaje);
 
-        tope--;
+        cima--;
     }
 }
 
-// Funcion para verificar punto y coma de forma basica
-void verificarPuntoComa(Linea lineas[], int totalLineas) {
+/* Abre y lee el archivo codigo.txt */
+char *leerArchivo(const char *nombre) {
+    FILE *archivo = fopen(nombre, "r");
 
-    for (int i = 0; i < totalLineas; i++) {
-
-        char copia[MAX_LINEA];
-
-        strcpy(copia, lineas[i].contenido);
-
-        // Eliminar espacios del final
-        int largo = strlen(copia);
-
-        while (largo > 0 &&
-              (copia[largo - 1] == '\n' ||
-               copia[largo - 1] == '\r' ||
-               isspace((unsigned char)copia[largo - 1]))) {
-
-            copia[--largo] = '\0';
-        }
-
-        if (largo == 0)
-            continue;
-
-        // Ignorar comentarios y directivas
-        if (strncmp(copia, "//", 2) == 0 ||
-            copia[0] == '#')
-            continue;
-
-        // Ignorar estructuras que no requieren punto y coma
-        if (copia[largo - 1] == '{' ||
-            copia[largo - 1] == '}' ||
-            copia[largo - 1] == ';' ||
-            copia[largo - 1] == ':')
-            continue;
-
-        // Ignorar comentarios de cierre de linea
-        if (strchr(copia, ';') == NULL &&
-            strchr(copia, '=') != NULL) {
-
-            agregarError(lineas[i].numero,
-                         "SINTACTICO",
-                         "Posible falta de punto y coma.");
-        }
-    }
-}
-
-// Funcion para mostrar todos los errores
-void mostrarErrores() {
-
-    printf("\n========== REPORTE DE ERRORES ==========\n");
-
-    if (totalErrores == 0) {
-        printf("No se encontraron errores en las revisiones realizadas.\n");
+    if (archivo == NULL) {
+        printf("Error: No se pudo abrir el archivo %s\n", nombre);
+        return NULL;
     }
 
-    for (int i = 0; i < totalErrores; i++) {
-
-        printf("\nError %d\n", i + 1);
-        printf("Linea: %d\n", errores[i].linea);
-        printf("Tipo: %s\n", errores[i].tipo);
-        printf("Descripcion: %s\n", errores[i].mensaje);
+    if (fseek(archivo, 0, SEEK_END) != 0) {
+        printf("Error al leer el archivo.\n");
+        fclose(archivo);
+        return NULL;
     }
 
-    printf("\nTotal de errores encontrados: %d\n", totalErrores);
-    printf("========================================\n");
-}
+    long tamano = ftell(archivo);
 
-// Funcion principal
-int main() {
+    if (tamano < 0 || fseek(archivo, 0, SEEK_SET) != 0) {
+        printf("Error al obtener el contenido del archivo.\n");
+        fclose(archivo);
+        return NULL;
+    }
 
-    Linea lineas[MAX_LINEAS];
+    char *contenido = malloc((size_t)tamano + 1);
 
-    FILE *archivo;
-    int totalLineas;
+    if (contenido == NULL) {
+        printf("Error: No hay memoria suficiente.\n");
+        fclose(archivo);
+        return NULL;
+    }
 
-    archivo = abrirArchivo("codigo.txt");
+    size_t leidos = fread(contenido, 1, (size_t)tamano, archivo);
 
-    if (archivo == NULL)
-        return 1;
+    if (leidos != (size_t)tamano) {
+        printf("Error al leer el contenido completo del archivo.\n");
+        free(contenido);
+        fclose(archivo);
+        return NULL;
+    }
 
-    totalLineas = leerArchivo(archivo, lineas);
+    contenido[leidos] = '\0';
 
     fclose(archivo);
+    return contenido;
+}
 
-    printf("\nArchivo leido correctamente.");
-    printf("\nTotal de lineas: %d\n", totalLineas);
+/* Muestra el reporte de errores */
+void mostrarErrores(void) {
+    printf("\n========== REPORTE DE ANALISIS ==========\n");
 
-    // Analisis lexico
-    for (int i = 0; i < totalLineas; i++) {
-        analizarLexico(lineas[i]);
+    if (totalErrores == 0) {
+        printf("No se encontraron errores en esta revision.\n");
+    } else {
+        for (int i = 0; i < totalErrores; i++) {
+            printf("\nERROR %d\n", i + 1);
+            printf("Linea: %d\n", errores[i].linea);
+            printf("Columna: %d\n", errores[i].columna);
+            printf("Descripcion: %s\n", errores[i].descripcion);
+        }
     }
 
-    // Analisis de delimitadores
-    verificarDelimitadores(lineas, totalLineas);
+    printf("\n=========================================\n");
+    printf("Total de errores: %d\n", totalErrores);
+}
 
-    // Revision basica de punto y coma
-    verificarPuntoComa(lineas, totalLineas);
+/* Funcion principal */
+int main(void) {
+    char *codigo = leerArchivo("codigo.txt");
 
-    // Mostrar reporte
+    if (codigo == NULL) {
+        return 1;
+    }
+
+    printf("\nAnalizando archivo codigo.txt...\n");
+
+    analizarCodigo(codigo);
+
     mostrarErrores();
+
+    free(codigo);
 
     return 0;
 }
-
-
