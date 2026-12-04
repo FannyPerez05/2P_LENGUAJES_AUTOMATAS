@@ -23,11 +23,17 @@ typedef struct {
 Error errores[MAX_ERRORES];
 int totalErrores = 0;
 
-/* Agrega un error al reporte */
-void agregarError(int linea, int columna, const char *descripcion) {
+/* Agrega un error indicando su tipo */
+void agregarErrorTipo(int linea, int columna,
+                      const char *tipo,
+                      const char *descripcion) {
     if (totalErrores < MAX_ERRORES) {
         errores[totalErrores].linea = linea;
         errores[totalErrores].columna = columna;
+
+        snprintf(errores[totalErrores].tipo,
+                 sizeof(errores[totalErrores].tipo),
+                 "%s", tipo);
 
         snprintf(errores[totalErrores].descripcion,
                  sizeof(errores[totalErrores].descripcion),
@@ -35,6 +41,13 @@ void agregarError(int linea, int columna, const char *descripcion) {
 
         totalErrores++;
     }
+}
+
+/* Por ahora, los errores existentes se consideran sintácticos */
+void agregarError(int linea, int columna,
+                  const char *descripcion) {
+    agregarErrorTipo(linea, columna,
+                     "SINTACTICO", descripcion);
 }
 
 /* Avanza la posición de lectura */
