@@ -8,6 +8,7 @@
 typedef struct {
     int linea;
     int columna;
+    char tipo[30];
     char descripcion[200];
 } Error;
 
