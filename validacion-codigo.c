@@ -5,6 +5,36 @@
 
 #define MAX_ERRORES 500
 
+/* Palabras reservadas del lenguaje C */
+const char *palabrasReservadas[] = {
+    "auto", "break", "case", "char", "const",
+    "continue", "default", "do", "double", "else",
+    "enum", "extern", "float", "for", "goto",
+    "if", "inline", "int", "long", "register",
+    "restrict", "return", "short", "signed", "sizeof",
+    "static", "struct", "switch", "typedef", "union",
+    "unsigned", "void", "volatile", "while",
+    "_Bool", "_Complex", "_Imaginary"
+};
+
+#define TOTAL_RESERVADAS \
+    (sizeof(palabrasReservadas) / sizeof(palabrasReservadas[0]))
+
+/* Operadores del lenguaje C */
+const char *operadores[] = {
+    "+", "-", "*", "/", "%",
+    "=", "==", "!=", "<", ">",
+    "<=", ">=", "++", "--",
+    "+=", "-=", "*=", "/=", "%=",
+    "&&", "||", "!", "&", "|",
+    "^", "~", "<<", ">>",
+    "<<=", ">>=", "&=", "|=", "^=",
+    "->", "?", ":"
+};
+
+#define TOTAL_OPERADORES \
+    (sizeof(operadores) / sizeof(operadores[0]))
+
 /* Estructura para guardar los errores encontrados */
 typedef struct {
     int linea;
