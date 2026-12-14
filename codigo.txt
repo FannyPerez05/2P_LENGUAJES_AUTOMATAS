@@ -1,6 +1,17 @@
-int edad = 20;        // Correcto
-innt edad = 20;       // Palabra reservada posiblemente mal escrita
-int edad = 20         // Falta punto y coma
-printf("Hola");       // Correcto
-edad = 21;             // Variable no declarada, si no existe antes
-int numero = "hola";  // Tipo incompatible
+#include <stdio.h>
+
+int main() {
+    innt edad = 20;
+
+    float precio = "quince";
+
+    rint("Hola mundo");
+
+    edad = 25
+
+    if (edad >= 18 {
+        printf("Mayor de edad");
+    }
+
+    return 0;
+}
