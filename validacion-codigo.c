@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,7 +6,7 @@
 #define MAX_ERRORES 500
 #define MAX_PALABRA 100
 
-/* Guarda la información de cada error encontrado. */
+// Guarda la información de cada error encontrado.
 typedef struct {
     int linea;
     int columna;
@@ -15,18 +14,18 @@ typedef struct {
     char descripcion[200];
 } Error;
 
-/* Guarda el delimitador y su posición dentro del código. */
+// Guarda el delimitador y su posición dentro del código.
 typedef struct {
     char simbolo;
     int linea;
     int columna;
 } Delimitador;
 
-/* Arreglo donde se almacenan todos los errores. */
+// Arreglo donde se almacenan todos los errores.
 Error errores[MAX_ERRORES];
 int totalErrores = 0;
 
-/* Palabras reservadas del lenguaje C. */
+// Palabras reservadas del lenguaje C.
 const char *palabrasReservadas[] = {
     "auto", "break", "case", "char", "const",
     "continue", "default", "do", "double", "else",
@@ -40,7 +39,7 @@ const char *palabrasReservadas[] = {
 #define TOTAL_RESERVADAS \
     (sizeof(palabrasReservadas) / sizeof(palabrasReservadas[0]))
 
-/* Operadores reconocidos del lenguaje C. */
+// Operadores reconocidos del lenguaje C.
 const char *operadores[] = {
     "+", "-", "*", "/", "%",
     "=", "==", "!=", "<", ">",
@@ -53,7 +52,7 @@ const char *operadores[] = {
 #define TOTAL_OPERADORES \
     (sizeof(operadores) / sizeof(operadores[0]))
 
-/* Funciones comunes que se utilizan en C. */
+// Funciones comunes que se utilizan en C.
 const char *funcionesConocidas[] = {
     "printf", "scanf", "main", "strlen",
     "strcpy", "strcmp", "strcat",
@@ -66,7 +65,7 @@ const char *funcionesConocidas[] = {
 #define TOTAL_FUNCIONES \
     (sizeof(funcionesConocidas) / sizeof(funcionesConocidas[0]))
 
-/* Recibe un tipo, posición y descripción, y guarda el error. */
+// Recibe un tipo, posición y descripción, y guarda el error.
 void agregarErrorTipo(const char *tipo, int linea, int columna,
                       const char *descripcion) {
     if (totalErrores >= MAX_ERRORES) {
@@ -85,14 +84,14 @@ void agregarErrorTipo(const char *tipo, int linea, int columna,
     totalErrores++;
 }
 
-/* Recibe una posición y descripción, y guarda un error sintáctico. */
+// Recibe una posición y descripción, y guarda un error sintáctico.
 void agregarError(int linea, int columna, const char *descripcion) {
     agregarErrorTipo("SINTACTICO", linea, columna, descripcion);
 }
 
-/* Recibe una palabra y devuelve 1 si es reservada o 0 si no lo es. */
+// Recibe una palabra y devuelve 1 si es reservada o 0 si no lo es.
 int esPalabraReservada(const char *palabra) {
-    for (int i = 0; i < TOTAL_RESERVADAS; i++) {
+    for (size_t i = 0; i < TOTAL_RESERVADAS; i++) {
         if (strcmp(palabra, palabrasReservadas[i]) == 0) {
             return 1;
         }
@@ -101,9 +100,9 @@ int esPalabraReservada(const char *palabra) {
     return 0;
 }
 
-/* Recibe un carácter y devuelve 1 si pertenece a un operador. */
+// Recibe un carácter y devuelve 1 si pertenece a un operador.
 int esOperador(char caracter) {
-    for (int i = 0; i < TOTAL_OPERADORES; i++) {
+    for (size_t i = 0; i < TOTAL_OPERADORES; i++) {
         if (strlen(operadores[i]) == 1 &&
             operadores[i][0] == caracter) {
             return 1;
@@ -113,7 +112,7 @@ int esOperador(char caracter) {
     return 0;
 }
 
-/* Recibe un carácter y devuelve 1 si es un separador del lenguaje. */
+// Recibe un carácter y devuelve 1 si es un separador del lenguaje.
 int esSeparador(char caracter) {
     return caracter == ';' || caracter == ',' ||
            caracter == '(' || caracter == ')' ||
@@ -122,7 +121,7 @@ int esSeparador(char caracter) {
            caracter == '.';
 }
 
-/* Recibe una cadena y devuelve 1 si es un identificador válido. */
+// Recibe una cadena y devuelve 1 si es un identificador válido.
 int esIdentificadorValido(const char *palabra) {
     if (palabra == NULL || palabra[0] == '\0') {
         return 0;
@@ -143,7 +142,7 @@ int esIdentificadorValido(const char *palabra) {
     return 1;
 }
 
-/* Recibe dos palabras y devuelve su distancia de edición. */
+// Recibe dos palabras y devuelve su distancia de edición.
 int distanciaEdicion(const char *a, const char *b) {
     int n = strlen(a);
     int m = strlen(b);
@@ -181,10 +180,15 @@ int distanciaEdicion(const char *a, const char *b) {
     return matriz[n][m];
 }
 
-/* Recibe una palabra y devuelve una palabra reservada similar o NULL. */
+// Recibe una palabra y devuelve una palabra reservada similar o NULL.
 const char *buscarPalabraSimilar(const char *palabra) {
-    for (int i = 0; i < TOTAL_RESERVADAS; i++) {
-        if (distanciaEdicion(palabra, palabrasReservadas[i]) <= 2) {
+    // Evita comparar identificadores cortos con palabras reservadas.
+    if (strlen(palabra) < 3) {
+        return NULL;
+    }
+
+    for (size_t i = 0; i < TOTAL_RESERVADAS; i++) {
+        if (distanciaEdicion(palabra, palabrasReservadas[i]) == 1) {
             return palabrasReservadas[i];
         }
     }
@@ -192,9 +196,9 @@ const char *buscarPalabraSimilar(const char *palabra) {
     return NULL;
 }
 
-/* Recibe un nombre y devuelve 1 si coincide con una función conocida. */
+// Recibe un nombre y devuelve 1 si coincide con una función conocida.
 int esFuncionConocida(const char *nombre) {
-    for (int i = 0; i < TOTAL_FUNCIONES; i++) {
+    for (size_t i = 0; i < TOTAL_FUNCIONES; i++) {
         if (strcmp(nombre, funcionesConocidas[i]) == 0) {
             return 1;
         }
@@ -203,13 +207,13 @@ int esFuncionConocida(const char *nombre) {
     return 0;
 }
 
-/* Recibe un nombre y devuelve una función conocida con nombre parecido. */
+// Recibe un nombre y devuelve una función conocida con nombre parecido.
 const char *buscarFuncionSimilar(const char *nombre) {
     if (strcmp(nombre, "rint") == 0) {
         return "printf";
     }
 
-    for (int i = 0; i < TOTAL_FUNCIONES; i++) {
+    for (size_t i = 0; i < TOTAL_FUNCIONES; i++) {
         if (distanciaEdicion(nombre, funcionesConocidas[i]) <= 2) {
             return funcionesConocidas[i];
         }
@@ -218,7 +222,7 @@ const char *buscarFuncionSimilar(const char *nombre) {
     return NULL;
 }
 
-/* Recibe un carácter y actualiza la línea y columna del código. */
+// Recibe un carácter y actualiza la línea y columna del código.
 void avanzarPosicion(char caracter, int *linea, int *columna) {
     if (caracter == '\n') {
         (*linea)++;
@@ -228,7 +232,7 @@ void avanzarPosicion(char caracter, int *linea, int *columna) {
     }
 }
 
-/* Recibe un delimitador de apertura y devuelve su cierre correspondiente. */
+// Recibe un delimitador de apertura y devuelve su cierre correspondiente.
 char obtenerCierre(char apertura) {
     switch (apertura) {
         case '(': return ')';
@@ -238,17 +242,17 @@ char obtenerCierre(char apertura) {
     }
 }
 
-/* Recibe un carácter y devuelve 1 si es un delimitador de apertura. */
+// Recibe un carácter y devuelve 1 si es un delimitador de apertura.
 int esApertura(char caracter) {
     return caracter == '(' || caracter == '{' || caracter == '[';
 }
 
-/* Recibe un carácter y devuelve 1 si es un delimitador de cierre. */
+// Recibe un carácter y devuelve 1 si es un delimitador de cierre.
 int esCierre(char caracter) {
     return caracter == ')' || caracter == '}' || caracter == ']';
 }
 
-/* Recibe el código y revisa delimitadores, comentarios y cadenas. */
+// Recibe el código y revisa delimitadores, comentarios y cadenas.
 void analizarCodigo(const char *codigo) {
     Delimitador pila[MAX_ERRORES];
     int cima = -1;
@@ -359,15 +363,23 @@ void analizarCodigo(const char *codigo) {
                 pila[cima].columna = columna;
             }
         } else if (esCierre(actual)) {
-            if (cima == -1) {
-                agregarError(linea, columna,
-                             "Se encontró un cierre sin apertura.");
-            } else if (obtenerCierre(pila[cima].simbolo) != actual) {
-                agregarError(linea, columna,
-                             "Los delimitadores están cerrados en orden incorrecto.");
+            // Si una llave cierra mientras hay paréntesis pendientes, reporta el paréntesis.
+            if (actual == '}' && cima >= 0 &&
+                pila[cima].simbolo == '(') {
+                char descripcion[200];
+                snprintf(descripcion, sizeof(descripcion),
+                         "El delimitador '(' no tiene su cierre ')'.");
+                agregarError(pila[cima].linea, pila[cima].columna,
+                             descripcion);
+                cima--;
+            }
+
+            if (cima >= 0 &&
+                obtenerCierre(pila[cima].simbolo) == actual) {
                 cima--;
             } else {
-                cima--;
+                agregarError(linea, columna,
+                             "Se encontró un cierre sin apertura correspondiente.");
             }
         }
 
@@ -408,7 +420,7 @@ void analizarCodigo(const char *codigo) {
     }
 }
 
-/* Recibe el código y detecta errores en palabras reservadas y funciones. */
+// Recibe el código y detecta errores en palabras reservadas y funciones.
 void analizarPalabrasReservadas(const char *codigo) {
     int linea = 1;
     int columna = 1;
@@ -496,7 +508,7 @@ void analizarPalabrasReservadas(const char *codigo) {
             continue;
         }
 
-        /* Ignora las directivas del preprocesador, como #include y #define. */
+        // Ignora las directivas del preprocesador, como #include y #define.
         if (actual == '#') {
             while (codigo[i] != '\0' && codigo[i] != '\n') {
                 avanzarPosicion(codigo[i], &linea, &columna);
@@ -570,7 +582,122 @@ void analizarPalabrasReservadas(const char *codigo) {
     }
 }
 
-/* Recibe el nombre del archivo y devuelve su contenido en memoria. */
+// Recibe el código y detecta instrucciones sin punto y coma.
+void analizarPuntoYComa(const char *codigo) {
+    int linea = 1;
+    const char *inicio = codigo;
+
+    while (*inicio != '\0') {
+        const char *fin = strchr(inicio, '\n');
+        size_t longitud = fin ? (size_t)(fin - inicio) : strlen(inicio);
+        char texto[512];
+
+        if (longitud >= sizeof(texto)) {
+            longitud = sizeof(texto) - 1;
+        }
+        memcpy(texto, inicio, longitud);
+        texto[longitud] = '\0';
+
+        char *comentario = strstr(texto, "//");
+        if (comentario != NULL) {
+            *comentario = '\0';
+        }
+
+        char *primero = texto;
+        while (isspace((unsigned char)*primero)) primero++;
+
+        size_t n = strlen(primero);
+        while (n > 0 && isspace((unsigned char)primero[n - 1])) {
+            primero[--n] = '\0';
+        }
+
+        if (n > 0 && primero[0] != '#' &&
+            primero[n - 1] != ';' &&
+            primero[n - 1] != '{' &&
+            primero[n - 1] != '}' &&
+            strcmp(primero, "else") != 0 &&
+            strncmp(primero, "if", 2) != 0 &&
+            strncmp(primero, "for", 3) != 0 &&
+            strncmp(primero, "while", 5) != 0 &&
+            strncmp(primero, "switch", 6) != 0 &&
+            strncmp(primero, "do", 2) != 0) {
+
+            // Solo revisa líneas que parecen instrucciones ejecutables o declaraciones.
+            if (strchr(primero, '=') != NULL ||
+                strncmp(primero, "return", 6) == 0 ||
+                strncmp(primero, "printf", 6) == 0 ||
+                strncmp(primero, "scanf", 5) == 0 ||
+                strncmp(primero, "int ", 4) == 0 ||
+                strncmp(primero, "float ", 6) == 0 ||
+                strncmp(primero, "char ", 5) == 0 ||
+                strncmp(primero, "double ", 7) == 0 ||
+                strncmp(primero, "long ", 5) == 0 ||
+                strncmp(primero, "short ", 6) == 0 ||
+                strncmp(primero, "innt ", 5) == 0 ||
+                strncmp(primero, "intt ", 5) == 0) {
+
+                int columna = (int)(primero - texto) + 1;
+                agregarErrorTipo("SINTACTICO", linea, columna,
+                                 "Falta el punto y coma ';' al final de la instruccion.");
+            }
+        }
+
+        if (fin == NULL) break;
+        inicio = fin + 1;
+        linea++;
+    }
+}
+
+// Recibe el código y detecta inicializaciones con tipos incompatibles simples.
+void analizarTipos(const char *codigo) {
+    int linea = 1;
+    const char *inicio = codigo;
+
+    while (*inicio != '\0') {
+        const char *fin = strchr(inicio, '\n');
+        size_t longitud = fin ? (size_t)(fin - inicio) : strlen(inicio);
+        char texto[512];
+
+        if (longitud >= sizeof(texto)) longitud = sizeof(texto) - 1;
+        memcpy(texto, inicio, longitud);
+        texto[longitud] = '\0';
+
+        char *comentario = strstr(texto, "//");
+        if (comentario != NULL) *comentario = '\0';
+
+        char tipo[20] = "";
+        char nombre[MAX_PALABRA] = "";
+        char valor[256] = "";
+
+        if (sscanf(texto, " %19s %99[A-Za-z0-9_] = %255[^;];",
+                   tipo, nombre, valor) == 3) {
+            char *v = valor;
+            while (isspace((unsigned char)*v)) v++;
+
+            int esTipoNumerico =
+                strcmp(tipo, "int") == 0 ||
+                strcmp(tipo, "float") == 0 ||
+                strcmp(tipo, "double") == 0 ||
+                strcmp(tipo, "long") == 0 ||
+                strcmp(tipo, "short") == 0;
+
+            if (esTipoNumerico && *v == '"') {
+                int columna = (int)(strstr(texto, nombre) - texto) + 1;
+                char descripcion[200];
+                snprintf(descripcion, sizeof(descripcion),
+                         "Tipo incompatible: la variable '%s' es %s y recibe una cadena de texto.",
+                         nombre, tipo);
+                agregarErrorTipo("SEMANTICO", linea, columna, descripcion);
+            }
+        }
+
+        if (fin == NULL) break;
+        inicio = fin + 1;
+        linea++;
+    }
+}
+
+// Recibe el nombre del archivo y devuelve su contenido en memoria.
 char *leerArchivo(const char *nombreArchivo) {
     FILE *archivo = fopen(nombreArchivo, "r");
 
@@ -604,7 +731,7 @@ char *leerArchivo(const char *nombreArchivo) {
     return contenido;
 }
 
-/* No recibe datos y muestra todos los errores almacenados. */
+// No recibe datos y muestra todos los errores almacenados.
 void mostrarErrores(void) {
     printf("\n========== REPORTE DE ANALISIS ==========\n");
 
@@ -624,7 +751,7 @@ void mostrarErrores(void) {
     printf("\nTotal de errores encontrados: %d\n", totalErrores);
 }
 
-/* No recibe datos, lee codigo.txt, analiza el contenido y muestra el reporte. */
+// No recibe datos, lee codigo.txt, analiza el contenido y muestra el reporte.
 int main(void) {
     char *codigo = leerArchivo("codigo.txt");
 
@@ -634,6 +761,8 @@ int main(void) {
 
     analizarCodigo(codigo);
     analizarPalabrasReservadas(codigo);
+    analizarPuntoYComa(codigo);
+    analizarTipos(codigo);
 
     mostrarErrores();
 

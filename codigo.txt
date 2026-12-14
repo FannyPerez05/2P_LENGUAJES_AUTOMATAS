@@ -13,5 +13,7 @@ int main() {
         printf("Mayor de edad");
     }
 
+
+ int u = 0
     return 0;
 }
