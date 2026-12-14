@@ -15,7 +15,7 @@ typedef struct {
     char descripcion[200];
 } Error;
 
-/* Guarda el delimitador y la posición donde aparece. */
+/* Guarda el delimitador y su posición dentro del código. */
 typedef struct {
     char simbolo;
     int linea;
@@ -66,7 +66,7 @@ const char *funcionesConocidas[] = {
 #define TOTAL_FUNCIONES \
     (sizeof(funcionesConocidas) / sizeof(funcionesConocidas[0]))
 
-/* Recibe un tipo, posición y descripción, y guarda el error en el arreglo. */
+/* Recibe un tipo, posición y descripción, y guarda el error. */
 void agregarErrorTipo(const char *tipo, int linea, int columna,
                       const char *descripcion) {
     if (totalErrores >= MAX_ERRORES) {
@@ -122,7 +122,7 @@ int esSeparador(char caracter) {
            caracter == '.';
 }
 
-/* Recibe una cadena y devuelve 1 si cumple las reglas de un identificador. */
+/* Recibe una cadena y devuelve 1 si es un identificador válido. */
 int esIdentificadorValido(const char *palabra) {
     if (palabra == NULL || palabra[0] == '\0') {
         return 0;
@@ -228,7 +228,7 @@ void avanzarPosicion(char caracter, int *linea, int *columna) {
     }
 }
 
-/* Recibe un delimitador de apertura y devuelve el que le corresponde. */
+/* Recibe un delimitador de apertura y devuelve su cierre correspondiente. */
 char obtenerCierre(char apertura) {
     switch (apertura) {
         case '(': return ')';
@@ -493,6 +493,15 @@ void analizarPalabrasReservadas(const char *codigo) {
             caracter = 1;
             avanzarPosicion(actual, &linea, &columna);
             i++;
+            continue;
+        }
+
+        /* Ignora las directivas del preprocesador, como #include y #define. */
+        if (actual == '#') {
+            while (codigo[i] != '\0' && codigo[i] != '\n') {
+                avanzarPosicion(codigo[i], &linea, &columna);
+                i++;
+            }
             continue;
         }
 
